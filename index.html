@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحديات الملتقى</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap">
+<style>
+/* VOICE: playful, warm, quick; a game card handed to a team at a forum booth
+   IDEA: the slide's word chips come alive: tap them in order to unlock a sealed mission card
+   PICTURE: the chips themselves, tilted peach and lavender pills, plus a sealed envelope that opens
+   COLOUR and TYPE: lavender field, deep indigo ink, peach + lilac chips, sunny yellow sparks; Cairo 800
+   LAYOUT: one phone column: title pill, instruction, answer tray, chip pool, then the mission reveal */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f3efff,#17123a);--ink:light-dark(#2a1475,#efeaff);--soft:light-dark(#6a5aa8,#b9aee8);
+ --pill:light-dark(#e2d8ff,#2c2363);--lil:light-dark(#e6dcff,#3a2e80);--peach:light-dark(#fdebd8,#4a3a5c);
+ --chipEdge:light-dark(#b8a3f5,#6d5bd0);--pri:#6c3fe0;--pri2:#5128c4;--sun:#ffc21a;--ok:light-dark(#1d8a5b,#5fd39c);
+ --tray:light-dark(#ffffff,#211a4f);--card:light-dark(#ffffff,#221a52)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Cairo,"Segoe UI",Tahoma,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:640px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 40px;min-height:100%;display:flex;flex-direction:column;gap:16px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.title{display:inline-flex;align-items:center;gap:10px;background:var(--pill);border-radius:999px;padding:6px 18px 6px 10px;font-weight:900;font-size:clamp(24px,7vw,34px);line-height:1.2;box-shadow:0 6px 0 -2px var(--chipEdge)}
+.title svg{width:42px;height:42px;flex:none}
+.timer{font-weight:800;font-size:15px;color:var(--soft);background:var(--tray);border-radius:999px;padding:6px 14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.prompt{background:var(--pill);border-radius:22px;padding:10px 18px;font-weight:700;font-size:18px;text-align:center;text-wrap:balance}
+.tray{background:var(--tray);border:2px dashed var(--chipEdge);border-radius:24px;min-height:120px;padding:14px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;transition:border-color .2s,background .2s}
+.tray.empty::before{content:"اضغطوا على الكلمات بالترتيب الصحيح لتظهر الجملة هنا";color:var(--soft);font-size:15px;margin:auto;text-align:center}
+.tray.bad{animation:shake .45s;border-color:#e0607e}
+.tray.good{border-style:solid;border-color:var(--ok)}
+.pool{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 12px;padding:6px 2px 4px;min-height:60px}
+.chip{font:inherit;font-weight:800;font-size:clamp(19px,5.4vw,24px);color:var(--ink);border:0;border-radius:18px;padding:8px 18px;min-height:48px;cursor:pointer;background:var(--lil);box-shadow:0 5px 0 -1px var(--chipEdge),0 10px 18px -8px rgba(80,40,200,.45);transform:rotate(var(--r,0deg));transition:transform .15s,box-shadow .15s,opacity .2s;touch-action:manipulation}
+.chip.p{background:var(--peach)}
+.chip:active{transform:rotate(var(--r,0deg)) translateY(3px);box-shadow:0 2px 0 -1px var(--chipEdge)}
+.chip:focus-visible,.btn:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.tray .chip{--r:0deg;font-size:clamp(17px,4.8vw,21px);padding:5px 14px;min-height:44px}
+.tray .chip.hit{box-shadow:0 4px 0 -1px var(--ok)}
+.pool .chip.pop{animation:pop .25s}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:999px;padding:10px 22px;min-height:48px;cursor:pointer;background:var(--pill);color:var(--ink)}
+.btn.main{background:var(--pri);color:#fff;box-shadow:0 5px 0 var(--pri2)}
+.msg{min-height:2em;text-align:center;font-weight:700;color:var(--soft)}
+.msg.bad{color:light-dark(#c23a5c,#ff8aa5)}
+/* reveal */
+.reveal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(6px);z-index:5}
+.reveal.on{display:flex}
+.mcard{width:min(560px,100%);background:var(--card);border-radius:30px;padding:26px 22px 22px;text-align:center;box-shadow:0 14px 0 -4px var(--chipEdge),0 30px 60px -20px rgba(60,20,160,.5);animation:rise .55s cubic-bezier(.2,1.4,.4,1)}
+.mcard svg{width:92px;height:92px}
+.mcard h2{margin:6px 0 8px;font-size:clamp(26px,7vw,38px);line-height:1.3;text-wrap:balance;font-weight:900}
+.mcard .done{color:var(--ok);font-weight:800;font-size:15px}
+.task{margin:16px 0 10px;background:var(--pill);border-radius:22px;padding:16px;font-weight:800;font-size:clamp(20px,5.6vw,26px);line-height:1.5;text-wrap:balance}
+.note{color:var(--soft);font-size:16px;margin:0 0 16px}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+/* list */
+.list{display:grid;gap:12px}
+.list a{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--tray);border-radius:20px;padding:14px 18px;color:var(--ink);text-decoration:none;font-weight:800;box-shadow:0 5px 0 -1px var(--chipEdge)}
+.list small{color:var(--soft);font-weight:700}
+.foot{margin-top:auto;text-align:center;color:var(--soft);font-size:13px}
+input{font:inherit;font-size:18px;font-weight:700;color:var(--ink);background:var(--bg);border:2px solid var(--chipEdge);border-radius:16px;padding:10px 14px;min-height:50px}
+input:focus{outline:3px solid var(--sun);outline-offset:2px}
+.team{margin:-6px 0 0;text-align:center;font-weight:800;color:var(--soft)}
+.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.big{width:100%;font-size:21px;min-height:58px;margin-top:4px}
+.link{font:inherit;font-size:14px;color:var(--soft);background:none;border:0;text-decoration:underline;cursor:pointer;margin-top:12px;padding:8px}
+/* time + hint */
+.time{display:grid;gap:0;background:var(--sun);color:#2a1475;border-radius:22px;padding:10px 14px;margin:10px auto 0;max-width:300px}
+.time span{font-weight:800;font-size:15px}.time b{font-size:44px;line-height:1.15;font-weight:900;font-variant-numeric:tabular-nums}.time small{font-size:13px;font-weight:700}
+.hintb{background:var(--sun);color:#2a1475}.hintb:disabled{opacity:.5}
+.hintx{margin:0;text-align:center;font-weight:800;background:color-mix(in srgb,var(--sun) 30%,transparent);border-radius:16px;padding:10px 14px}
+.fin{display:grid;gap:4px;background:color-mix(in srgb,var(--ok) 14%,transparent);border-radius:20px;padding:14px;color:var(--ok)}
+.fin span{color:var(--ink);font-weight:700}
+.mcard{max-height:calc(100dvh - 40px);overflow-y:auto}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@keyframes pop{from{transform:scale(.6)}}
+@keyframes rise{from{transform:translateY(40px) scale(.9);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"><p style="text-align:center">جارٍ تحميل التحدي…</p></main>
+<div class="reveal" id="rv" role="dialog" aria-modal="true" aria-labelledby="rvT"></div>
+<canvas id="fx"></canvas>
+<script>
+{
+/* ============ إعداد التحديات: عدّلي هنا فقط ============
+   لكل تحدٍّ: id (حروف إنجليزية وأرقام فقط، يُستخدم في رابط الباركود)
+   type: 'scramble' = ترتيب كلمات مبعثرة
+   sentence: الجملة الصحيحة (تُبعثر كلماتها تلقائيًا)
+   task: الأمر الذي يظهر بعد الحل، note: سطر توضيحي اختياري */
+const CHALLENGES = [
+ {id:'c1', type:'scramble', title:'تحدٍّ سريع',
+  prompt:'رتّبوا الكلمات التالية لتكوين جملة تكشف عن مهمتكم:',
+  sentence:'لخّص رسائل البريد الإلكتروني واستخرج أهم المهام والإجراءات المطلوبة منها',
+  task:'لخّصوا رسائل البريد الإلكتروني واستخرجوا أهم المهام والإجراءات المطلوبة منها باستخدام أداة ذكاء اصطناعي',
+  hint:'الجملة تبدأ بفعل أمر: «لخّص»، وتنتهي بكلمة «منها».',
+  note:'نفّذوا المهمة الآن، ثم اعرضوا النتيجة على المحكّم.'}
+];
+/* ======================================================= */
+
+
+const app=document.getElementById('app'),rv=document.getElementById('rv');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=id=>{try{return JSON.parse(localStorage.getItem('st_'+id))||{}}catch(e){return {}}};
+const save=(id,v)=>{try{localStorage.setItem('st_'+id,JSON.stringify(v))}catch(e){}};
+const target='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="22" cy="26" r="18" fill="#6c3fe0"/><circle cx="22" cy="26" r="12.5" fill="#fff"/><circle cx="22" cy="26" r="7.5" fill="#6c3fe0"/><circle cx="22" cy="26" r="3" fill="#fff"/><path d="M22 26 40 8" stroke="#2a1475" stroke-width="3" stroke-linecap="round"/><path d="M38 4l1 5 5 1-4 4-5-1-1-5z" fill="#9b7bff"/></svg>';
+const env='<svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="46" fill="#e2d8ff"/><rect x="18" y="30" width="60" height="42" rx="8" fill="#fff" stroke="#2a1475" stroke-width="3"/><path d="M18 34l30 22 30-22" fill="none" stroke="#2a1475" stroke-width="3"/><path d="M28 30 48 12 68 30" fill="#fdebd8" stroke="#2a1475" stroke-width="3" stroke-linejoin="round"/><circle cx="48" cy="56" r="6" fill="#6c3fe0"/><g stroke="#ffc21a" stroke-width="4" stroke-linecap="round"><path d="M10 20l6 5M8 36h7M86 20l-6 5M88 36h-7"/></g></svg>';
+let timer=null;
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+const clock=t=>new Date(t).toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit',second:'2-digit'});
+
+function list(){
+ clearInterval(timer);
+ app.innerHTML=`<div class="head"><span class="title">${target}تحديات الملتقى</span></div>
+ <nav class="list">${CHALLENGES.map((c,i)=>`<a href="#${esc(c.id)}"><span>${i+1}. ${esc(c.title)}</span><small>#${esc(c.id)}</small></a>`).join('')}</nav>`;
+}
+
+function scramble(c,st){
+ const words=c.sentence.trim().split(/\s+/);
+ let order=shuffle(words.map((w,i)=>i));
+ for(let t=0;t<20&&order.every((v,i)=>v===i);t++)order=shuffle(order);
+ const tilt=order.map(()=>(Math.random()*8-4).toFixed(1));
+ let picked=[],solved=false;
+ app.innerHTML=`<div class="head"><span class="title">${target}${esc(c.title)}</span><span class="timer" id="tm">0:00</span></div>
+ <p class="prompt">${esc(c.prompt)}</p>
+ <div class="tray empty" id="tray" aria-live="polite"></div>
+ <div class="pool" id="pool"></div>
+ <p class="hintx" id="hx" hidden></p>
+ <p class="msg" id="msg"></p>
+ <div class="row">${c.hint?'<button class="btn hintb" id="hint">تلميح</button>':''}<button class="btn" id="undo">تراجع</button><button class="btn" id="reset">إعادة الترتيب</button></div>
+ <p class="foot">ملتقى الابتكار والذكاء الاصطناعي</p>`;
+ const tray=app.querySelector('#tray'),pool=app.querySelector('#pool'),msg=app.querySelector('#msg'),tm=app.querySelector('#tm');
+ const tick=()=>{if(!solved)tm.textContent=fmt(Math.round((Date.now()-st.start)/1000))};tick();
+ clearInterval(timer);timer=setInterval(tick,1000);
+ const chip=(i,k)=>`<button class="chip${k%2?' p':''}" data-i="${i}" style="--r:${tilt[k]}deg">${esc(words[i])}</button>`;
+ function draw(hits){
+  pool.innerHTML=order.map((i,k)=>picked.includes(i)?'':chip(i,k)).join('');
+  tray.innerHTML=picked.map((i,n)=>chip(i,order.indexOf(i)).replace('class="chip','class="chip'+(hits&&words[i]===words[n]?' hit':''))).join('');
+  tray.classList.toggle('empty',!picked.length);
+ }
+ function check(){
+  if(picked.map(i=>words[i]).join(' ')===words.join(' ')){solved=true;clearInterval(timer);tray.classList.add('good');st.solved=Date.now();save(c.id,st);setTimeout(()=>{reveal(c,st);confetti()},450);return}
+  const right=picked.filter((i,n)=>words[i]===words[n]).length;
+  tray.classList.remove('bad');void tray.offsetWidth;tray.classList.add('bad');
+  msg.className='msg bad';msg.textContent=`قريبون! ${right} من ${words.length} كلمات في مكانها الصحيح. اضغطوا على أي كلمة لإرجاعها.`;
+  draw(true);
+ }
+ const clr=()=>{msg.className='msg';msg.textContent='';tray.classList.remove('bad')};
+ pool.onclick=e=>{const b=e.target.closest('.chip');if(!b||solved)return;picked.push(+b.dataset.i);clr();draw();if(picked.length===words.length)check()};
+ tray.onclick=e=>{const b=e.target.closest('.chip');if(!b||solved)return;picked=picked.filter(i=>i!==+b.dataset.i);clr();draw()};
+ app.querySelector('#undo').onclick=()=>{if(solved)return;picked.pop();clr();draw()};
+ app.querySelector('#reset').onclick=()=>{if(solved)return;picked=[];clr();draw()};
+ const hb=app.querySelector('#hint'),hx=app.querySelector('#hx');
+ const showHint=()=>{hx.textContent=c.hint;hx.hidden=false;if(hb)hb.disabled=true};
+ if(st.hint)showHint();
+ if(hb)hb.onclick=()=>{st.hint=true;save(c.id,st);showHint()};
+ draw();
+}
+
+function reveal(c,st){
+ const solveS=Math.round((st.solved-st.start)/1000);
+ rv.innerHTML=`<div class="mcard">${env}<h2 id="rvT">أحسنتم! هذه مهمتكم</h2>
+ <div class="time"><span>الوقت المستغرق</span><b>${fmt(solveS)}</b><small>${st.hint?'استخدمتم التلميح':'بدون تلميح'} · انتهى الساعة ${esc(clock(st.solved))}</small></div>
+ <div class="task">${esc(c.task)}</div>${c.note?`<p class="note">${esc(c.note)}</p>`:''}
+ <button class="link" id="again">إعادة التحدي (للمنظِّمين)</button></div>`;
+ rv.classList.add('on');
+ rv.querySelector('#again').onclick=()=>{try{localStorage.removeItem('st_'+c.id)}catch(e){}rv.classList.remove('on');route()};
+}
+
+function confetti(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const cv=document.getElementById('fx'),x=cv.getContext('2d'),W=cv.width=innerWidth,H=cv.height=innerHeight;
+ const cols=['#6c3fe0','#ffc21a','#fdb7a0','#9b7bff','#5fd39c','#ff7aa2'];
+ const ps=Array.from({length:150},()=>({x:W/2,y:H*.45,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,s:Math.random()*8+5,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[Math.random()*cols.length|0]}));
+ let f=0;(function loop(){x.clearRect(0,0,W,H);for(const p of ps){p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()}if(++f<170)requestAnimationFrame(loop);else x.clearRect(0,0,W,H)})();
+}
+
+function route(){
+ rv.classList.remove('on');
+ const id=location.hash.slice(1),c=CHALLENGES.find(c=>c.id===id)||(CHALLENGES.length===1?CHALLENGES[0]:null);
+ if(!c)return list();
+ const st=load(c.id);
+ if(!st.start){st.start=Date.now();save(c.id,st)}
+ scramble(c,st);
+ if(st.solved)reveal(c,st);
+}
+addEventListener('hashchange',route);
+route();
+}
+</script>
+</body>
+</html>
